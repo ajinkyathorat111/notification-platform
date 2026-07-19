@@ -5,6 +5,7 @@ from utils.database import get_db
 from sqlalchemy import select
 from uuid import uuid4
 
+
 from utils.schemas import NotificationSchema
 from models.notification import Notification
 from utils.constants import NotificationStates
@@ -47,7 +48,15 @@ async def notify(request: Request, notification_data: NotificationSchema, db: As
         await db.commit()
         await db.refresh(new_notification)
 
-        await publish_message("", request_id)
+        published = await publish_message("", request_id)
+
+        if published:
+            published_state = state_id_map[NotificationStates.QUEUED]
+            print("published=", published)
+            new_notification.state_id = published_state
+
+        await db.commit()
+        await db.refresh(new_notification)
 
         return new_notification
     except Exception as e:
